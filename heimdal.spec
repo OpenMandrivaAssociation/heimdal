@@ -23,6 +23,11 @@ Source31:   %{name}-ipropd-slave-wrapper
 Patch0:		fix-missing-headers
 Patch1:		02-autoconf-2.70-configure.patch
 
+BuildRequires:	autoconf
+BuildRequires:	automake
+BuildRequires:	libtool-base
+BuildRequires:	slibtool
+BuildRequires:	make
 BuildRequires:  db18-devel >= 4.2.52
 BuildRequires:  flex
 BuildRequires:  bison
