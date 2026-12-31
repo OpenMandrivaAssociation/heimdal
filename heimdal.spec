@@ -24,7 +24,7 @@ BuildRequires:  db18-devel >= 4.2.52
 BuildRequires:  flex
 BuildRequires:  bison
 BuildRequires:  texinfo
-BuildRequires:  openldap-devel >= 2.0
+BuildRequires:	pkgconfig(ldap)
 BuildRequires:  readline-devel
 BuildRequires:  pam-devel
 BuildRequires:  pkgconfig(ncurses) >= 5.3
