@@ -3,14 +3,13 @@
 %global __provides_exclude pkgconfig\\(krb5-gssapi\\)|pkgconfig\\(krb5\\)
 
 Name:       heimdal
-Version:    7.7.0
-Release:    7
+Version:    8.0.0
+Release:    1
 Summary:    Heimdal implementation of Kerberos V5 system
 License:    BSD-like
 Group:      Networking/Other
 URL:        https://www.h5l.org
 Source0:    http://www.h5l.org/dist/src/heimdal-%{version}.tar.gz
-Source1:    http://www.h5l.org/dist/src/heimdal-%{version}.tar.gz.asc
 Source3:    %{name}.sysconfig
 Source10:   %{name}.logrotate
 Source26:   %{name}-kdc.service
@@ -20,18 +19,10 @@ Source29:   %{name}-kadmind.service
 Source30:   %{name}-kpasswdd.service
 Source31:   %{name}-ipropd-slave-wrapper
 
-Patch0:		fix-missing-headers
-Patch1:		02-autoconf-2.70-configure.patch
-
-BuildRequires:	autoconf
-BuildRequires:	automake
-BuildRequires:	libtool-base
-BuildRequires:	slibtool
 BuildRequires:	make
 BuildRequires:  db18-devel >= 4.2.52
 BuildRequires:  flex
 BuildRequires:  bison
-BuildRequires:  libtool
 BuildRequires:  texinfo
 BuildRequires:  openldap-devel >= 2.0
 BuildRequires:  readline-devel
@@ -39,9 +30,8 @@ BuildRequires:  pam-devel
 BuildRequires:  pkgconfig(ncurses) >= 5.3
 BuildRequires:	pkgconfig(com_err)
 BuildRequires:  pkgconfig(sqlite3)
-BuildRequires:  pkgconfig(x11)
-BuildRequires:	pkgconfig(xau)
-BuildRequires:	pkgconfig(xt)
+BuildRequires:	pkgconfig(openssl)
+BuildRequires:	pkgconfig(libmicrohttpd)
 BuildRequires:	pkgconfig(libedit)
 BuildRequires:	perl(JSON)
 #Required for tests/ldap
@@ -58,7 +48,7 @@ S4U2Proxy).
 %package workstation
 Summary:    Kerberos programs for use on workstations
 Group:      Networking/Other
-Requires:   %{name}-libs = %{version}-%{release}
+Requires:   %{name}-libs = %{EVRD}
 Conflicts:  krb5-workstation
 Provides:   kerberos-workstation
 
@@ -69,7 +59,7 @@ This package contains Kerberos 5 programs for use on workstations.
 %package server
 Summary:    Kerberos Server
 Group:      System/Servers
-Requires:   %{name}-libs = %{version}-%{release}
+Requires:   %{name}-libs = %{EVRD}
 Requires:   krb5
 Requires(post): chkconfig
 Requires(preun):chkconfig
@@ -82,7 +72,7 @@ This package contains the master KDC.
 %package hdb_ldap
 Summary:    Kerberos Server LDAP Backend
 Group:      System/Servers
-Requires:   %{name}-server = %{version}-%{release}
+Requires:   %{name}-server = %{EVRD}
 
 %description hdb_ldap
 This package contains the LDAP HDB backend plugin, which allows the use of
@@ -103,7 +93,7 @@ packages.
 %package devel
 Summary:    Header files for heimdal
 Group:      System/Libraries
-Requires:   %{name}-libs = %{version}-%{release}
+Requires:   %{name}-libs = %{EVRD}
 Conflicts:  libxmlrpc-devel
 Conflicts:  krb5-devel
 
@@ -138,20 +128,11 @@ scheme for openldap
 
 
 %prep
-%autosetup -p1
+%autosetup
 
-# Make absolutely sure we don't end up using broken
-# bundled libraries
+# System SQLite is selected below. Drop the bundled copy so maintainer
+# mode cannot compile it.
 rm -rf lib/sqlite/*.{c,h}
-
- 
-
-# Find db18 instead of obsolete db6
-sed -i -e 's,db6,db18.1.32,g' cf/db.m4 lib/hdb/db3.c
-sed -i -e 's,DB6,DB18_1_32,g' lib/hdb/db3.c
-#Rebuild configure after patching macros
-
-autoreconf
 
 %build
 
@@ -160,6 +141,7 @@ autoreconf
 	--with-hdbdir=%{_localstatedir}/lib/%{name} \
 	--disable-static \
 	--enable-shared \
+	--with-openssl \
 	--with-readline \
 	--with-readline-lib=%{_libdir} \
 	--with-readline-include=%{_includedir}/readline \
@@ -172,12 +154,10 @@ autoreconf
 	--with-libintl \
 	--with-libintl-lib=%{_libdir} \
 	--with-libintl-include=%{_includedir} \
-	--with-readline-lib=%{_libdir} \
-	--with-readline-include=%{_includedir}/readline \
 	--with-libedit \
 	--with-libedit-lib=%{_libdir} \
 	--with-libedit-include=%{_includedir}/editline \
-	--without-x \
+	--with-microhttpd \
 	--with-ipv6 \
 	--enable-kcm \
 	--enable-pk-init \
@@ -202,16 +182,19 @@ install -m 755 %{SOURCE31} %{buildroot}%{_libexecdir}/ipropd-slave-wrapper
 install -D -m 755 %{SOURCE3} %{buildroot}%{_sysconfdir}/sysconfig/%{name}
 install -D -m 644 %{SOURCE10} %{buildroot}%{_sysconfdir}/logrotate.d/%{name}
 
-chmod +r %{buildroot}%{_bindir}/otp   # qrde dlaczego to ma chmod 0
-
 #touch %{buildroot}%{_sysconfdir}/%{name}/krb5.keytab
 touch %{buildroot}%{_sysconfdir}/krb5.keytab
 touch %{buildroot}%{_localstatedir}/lib/%{name}/kadmind.acl
 
-# prevent some conflicts
-mv %{buildroot}%{_bindir}/su %{buildroot}%{_bindir}/ksu
-mv %{buildroot}/%{_mandir}/man1/su.1 %{buildroot}/%{_mandir}/man1/ksu.1
 rm -f %{buildroot}%{_mandir}/*5/ftpusers.5*
+# kafs.pc still references libkafs, which 8.0 removed.
+rm -f %{buildroot}%{_libdir}/pkgconfig/kafs.pc
+# Test helpers are installed by the upstream makefiles.
+rm -f %{buildroot}%{_libdir}/kdc_test_plugin.so
+rm -f %{buildroot}%{_libexecdir}/test_token_validator \
+	%{buildroot}%{_libexecdir}/test_csr_authorizer \
+	%{buildroot}%{_libexecdir}/test_kdc_ca \
+	%{buildroot}%{_libexecdir}/test_jwt_validator
 
 rm -f %{buildroot}%{_libdir}/lib{com_err,ss}.so
 rm -f %{buildroot}%{_includedir}/{glob,fnmatch,ss/ss}.h
@@ -273,10 +256,10 @@ make -C tests check
 %{_mandir}/man8/hpropd.8*
 %{_mandir}/man8/kadmind.8*
 %{_mandir}/man8/kdc.8*
-%{_mandir}/man8/kfd.8*
 %{_mandir}/man8/kpasswdd.8*
 %{_mandir}/man8/kcm.8*
-%{_mandir}/man8/ipropd-*.8*
+%{_mandir}/man8/bx509d.8*
+%{_mandir}/man8/httpkadmind.8*
 %{_sbindir}/kstash
 %{_sbindir}/iprop-log
 %{_libexecdir}/hprop
@@ -285,11 +268,14 @@ make -C tests check
 %{_libexecdir}/ipropd-slave
 %{_libexecdir}/kadmind
 %{_libexecdir}/kdc
-%{_libexecdir}/kfd
 %{_libexecdir}/kpasswdd
 %{_libexecdir}/kcm
 %{_libexecdir}/kimpersonate
+%{_libexecdir}/bx509d
+%{_libexecdir}/httpkadmind
 %{_libexecdir}/ipropd-slave-wrapper
+%{_libdir}/ipc_csr_authorizer.so*
+%{_libdir}/altsecid_gss_preauth_authorizer.so*
 %{_datadir}/%{name}
 %doc doc/*.html
 
@@ -300,60 +286,53 @@ make -C tests check
 %attr(400,root,root) %ghost %{_sysconfdir}/krb5.keytab
 %{_bindir}/string2key
 %{_bindir}/verify_krb5_conf
-%{_libexecdir}/digest-service
-%{_libexecdir}/kdigest
+%{_bindir}/rkvis
+%{_bindir}/rkbase32
+%{_bindir}/rkbase64
 %{_libdir}/lib*.so.*
-%{_libdir}/windc*.so.*
 %{_infodir}/heimdal.info*
 %{_infodir}/hx509.info.*
-%{_mandir}/man5/qop.5*
 %{_mandir}/man5/mech.5*
 %{_mandir}/man8/kerberos.8*
 %{_mandir}/man8/verify_krb5_conf.8*
 %{_mandir}/man8/string2key.8*
-%{_mandir}/man8/kdigest.8.*
 
 %files workstation
-%{_bindir}/afslog
 %{_bindir}/bsearch
 %{_bindir}/gsstool
+%{_bindir}/gss-token
 %{_bindir}/heimtools
 %{_bindir}/hxtool
 %{_bindir}/idn-lookup
 %{_bindir}/kdestroy
-%{_bindir}/kf
 %{_bindir}/kgetcred
 %{_bindir}/kinit
 %{_bindir}/klist
 %{_bindir}/kpasswd
-%attr(4755,root,root) %{_bindir}/ksu
 %{_bindir}/kswitch
-%attr(4755,root,root) %{_bindir}/otp
-%{_bindir}/otpprint
-%{_bindir}/pagsh
+%{_bindir}/kx509
 %{_bindir}/kadmin
 %{_bindir}/ktutil
-%{_mandir}/man1/afslog.1*
 %{_mandir}/man1/bsearch.1*
-%{_mandir}/man1/ksu.1*
 %{_mandir}/man1/kdestroy.1*
 %{_mandir}/man1/kgetcred.1*
 %{_mandir}/man1/klist.1*
 %{_mandir}/man1/kswitch.1*
 %{_mandir}/man1/kinit.1*
 %{_mandir}/man1/kpasswd.1*
-%{_mandir}/man1/pagsh.1*
-%{_mandir}/man1/otp.1*
-%{_mandir}/man1/otpprint.1*
-%{_mandir}/man1/kf.1*
 %{_mandir}/man1/kadmin.1*
 %{_mandir}/man1/ktutil.1*
+%{_mandir}/man1/hxtool.1*
+%{_mandir}/man1/kx509.1*
+%{_mandir}/man1/gss-token.1*
 %{_mandir}/man5/krb5.conf.5*
+%{_mandir}/man5/hx509.conf.5*
 
 %files devel
 %{_bindir}/heimdal-config
+%{_bindir}/asn1_compile
+%{_bindir}/asn1_print
 %{_libdir}/lib*.so
-%{_libdir}/windc.so
 %{_includedir}/*
 %{_libdir}/pkgconfig/heimdal-gssapi.pc
 %{_libdir}/pkgconfig/heimdal-kadm-client.pc
@@ -361,14 +340,13 @@ make -C tests check
 %{_libdir}/pkgconfig/heimdal-krb5.pc
 %{_libdir}/pkgconfig/kadm-client.pc
 %{_libdir}/pkgconfig/kadm-server.pc
-%{_libdir}/pkgconfig/kafs.pc
 %{_libdir}/pkgconfig/krb5-gssapi.pc
 %{_libdir}/pkgconfig/krb5.pc
-%{_libexecdir}/%{name}/asn1_compile
-%{_libexecdir}/%{name}/asn1_print
 %{_libexecdir}/%{name}/slc
 
 %files devel-doc
 %{_mandir}/man1/krb5-config.1*
+%{_mandir}/man1/asn1_compile.1*
+%{_mandir}/man1/asn1_print.1*
 %{_mandir}/man3/*
 %{_mandir}/man7/*
