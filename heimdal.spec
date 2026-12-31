@@ -156,6 +156,15 @@ EOF
 # registers them. Drop only the lone static in front of each definition.
 sed -i '/^#ifdef OPENLDAP_MODULE$/{N;N;/^#ifdef OPENLDAP_MODULE\nstatic\n#endif$/d;}' lib/hdb/hdb-ldap.c
 
+# These libraries call heim_abort. Record libheimbase on the shared
+# library so lld can link programs against it.
+sed -i 's|../hdb/libhdb.la $(LIBADD_roken)|../hdb/libhdb.la $(top_builddir)/lib/base/libheimbase.la $(LIBADD_roken)|' \
+	lib/kadm5/Makefile.am lib/kadm5/Makefile.in
+sed -i '/^libhdb_la_LIBADD = /,/^$/s|../krb5/libkrb5.la \\|../krb5/libkrb5.la \\\n\t$(top_builddir)/lib/base/libheimbase.la \\|' \
+	lib/hdb/Makefile.am lib/hdb/Makefile.in
+sed -i '/^libkdc_la_LIBADD = /,/^$/s|$(top_builddir)/lib/krb5/libkrb5.la \\|$(top_builddir)/lib/krb5/libkrb5.la \\\n\t$(top_builddir)/lib/base/libheimbase.la \\|' \
+	kdc/Makefile.am kdc/Makefile.in
+
 %build
 
 %serverbuild
