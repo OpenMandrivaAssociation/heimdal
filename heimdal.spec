@@ -152,6 +152,10 @@ cat > lib/hdb/hdb.opt << 'EOF'
 --decorate=HDB_entry:int:aliased:::
 EOF
 
+# hdb-protos.h declares these without static. The OpenLDAP module still
+# registers them. Drop only the lone static in front of each definition.
+sed -i '/^#ifdef OPENLDAP_MODULE$/{N;N;/^#ifdef OPENLDAP_MODULE\nstatic\n#endif$/d;}' lib/hdb/hdb-ldap.c
+
 %build
 
 %serverbuild
