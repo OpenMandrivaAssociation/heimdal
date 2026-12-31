@@ -21,6 +21,7 @@ Source28:   %{name}-ipropd-slave.service
 Source29:   %{name}-kadmind.service
 Source30:   %{name}-kpasswdd.service
 Source31:   %{name}-ipropd-slave-wrapper
+Source32:   krb5-kcm.conf.in
 
 BuildRequires:	make
 BuildRequires:	gnu-config
@@ -151,6 +152,10 @@ cat > lib/hdb/hdb.opt << 'EOF'
 --decorate=HDB_entry:void:context?:::
 --decorate=HDB_entry:int:aliased:::
 EOF
+
+# The 8.0.0 tarball builds tests/kdc/krb5-kcm.conf from this file and
+# does not ship it. The copy is the heimdal-8.0 file.
+cat %{SOURCE32} > tests/kdc/krb5-kcm.conf.in
 
 # hdb-protos.h declares these without static. The OpenLDAP module still
 # registers them. Drop only the lone static in front of each definition.
