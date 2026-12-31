@@ -142,6 +142,16 @@ rm -rf lib/sqlite/*.{c,h}
 # shared library so lld can link programs against it.
 sed -i 's|$(LIB_com_err) \\|$(LIB_com_err) \\\n\t$(top_builddir)/lib/base/libheimbase.la \\\n\t$(LIB_openssl_crypto) \\|' lib/gssapi/Makefile.am lib/gssapi/Makefile.in
 
+# The 8.0.0 tarball references this file and does not ship it.
+cat > lib/hdb/hdb.opt << 'EOF'
+--sequence=HDB-extensions
+--sequence=HDB-Ext-KeyRotation
+--sequence=HDB-Ext-KeySet
+--sequence=Keys
+--decorate=HDB_entry:void:context?:::
+--decorate=HDB_entry:int:aliased:::
+EOF
+
 %build
 
 %serverbuild
