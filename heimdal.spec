@@ -138,6 +138,10 @@ scheme for openldap
 # mode cannot compile it.
 rm -rf lib/sqlite/*.{c,h}
 
+# libgssapi calls OpenSSL and heimbase directly. Record both on the
+# shared library so lld can link programs against it.
+sed -i 's|$(LIB_com_err) \\|$(LIB_com_err) \\\n\t$(top_builddir)/lib/base/libheimbase.la \\\n\t$(LIB_openssl_crypto) \\|' lib/gssapi/Makefile.am lib/gssapi/Makefile.in
+
 %build
 
 %serverbuild
