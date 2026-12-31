@@ -165,6 +165,11 @@ sed -i '/^libhdb_la_LIBADD = /,/^$/s|../krb5/libkrb5.la \\|../krb5/libkrb5.la \\
 sed -i '/^libkdc_la_LIBADD = /,/^$/s|$(top_builddir)/lib/krb5/libkrb5.la \\|$(top_builddir)/lib/krb5/libkrb5.la \\\n\t$(top_builddir)/lib/base/libheimbase.la \\|' \
 	kdc/Makefile.am kdc/Makefile.in
 
+# OpenLDAP no longer defines BER_BVNULL. It is an empty berval.
+h=$(printf '\043')
+sed -i "s|${h}include <ldap.h>|${h}include <ldap.h>\n${h}ifndef BER_BVNULL\n${h}define BER_BVNULL { 0L, NULL }\n${h}endif|" \
+	kdc/altsecid_gss_preauth_authorizer.c
+
 %build
 
 %serverbuild
