@@ -1,6 +1,9 @@
 %define _disable_ld_no_undefined 1
 %global __requires_exclude perl\\(Crypt::Cracklib\\)
 %global __provides_exclude pkgconfig\\(krb5-gssapi\\)|pkgconfig\\(krb5\\)
+# The 8.0.0 tarball already ships configure. %configure otherwise rebuilds
+# it, and its config.guess refresh aborts when gnu-config is absent.
+%global _disable_rebuild_configure 1
 
 Name:       heimdal
 Version:    8.0.0
@@ -20,6 +23,7 @@ Source30:   %{name}-kpasswdd.service
 Source31:   %{name}-ipropd-slave-wrapper
 
 BuildRequires:	make
+BuildRequires:	gnu-config
 BuildRequires:  db18-devel >= 4.2.52
 BuildRequires:  flex
 BuildRequires:  bison
