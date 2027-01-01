@@ -230,8 +230,10 @@ touch %{buildroot}%{_localstatedir}/lib/%{name}/kadmind.acl
 rm -f %{buildroot}%{_mandir}/*5/ftpusers.5*
 # kafs.pc still references libkafs, which 8.0 removed.
 rm -f %{buildroot}%{_libdir}/pkgconfig/kafs.pc
-# Test helpers are installed by the upstream makefiles.
-rm -f %{buildroot}%{_libdir}/kdc_test_plugin.so
+# Test helpers are installed by the upstream makefiles. Libtool also
+# installs the versioned sonames.
+rm -f %{buildroot}%{_libdir}/kdc_test_plugin.so* \
+	%{buildroot}%{_libdir}/test_negoex_mech.so*
 rm -f %{buildroot}%{_libexecdir}/test_token_validator \
 	%{buildroot}%{_libexecdir}/test_csr_authorizer \
 	%{buildroot}%{_libexecdir}/test_kdc_ca \
@@ -291,6 +293,8 @@ make -C tests check
 # %{_mandir}/*1/kimpersonate.1*
 %{_mandir}/man8/kimpersonate.8.*
 %{_mandir}/man8/iprop.8*
+%{_mandir}/man8/ipropd-master.8*
+%{_mandir}/man8/ipropd-slave.8*
 %{_mandir}/man8/iprop-log.8*
 %{_mandir}/man8/kstash.8*
 %{_mandir}/man8/hprop.8*
@@ -334,6 +338,7 @@ make -C tests check
 %{_infodir}/heimdal.info*
 %{_infodir}/hx509.info.*
 %{_mandir}/man5/mech.5*
+%{_mandir}/man5/qop.5*
 %{_mandir}/man8/kerberos.8*
 %{_mandir}/man8/verify_krb5_conf.8*
 %{_mandir}/man8/string2key.8*
