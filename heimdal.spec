@@ -120,7 +120,9 @@ Contains the documentation covering functions etc. in the heimdal libraries
 Summary:	OpenLDAP schema files from %{name}-%{EVRD} source tree
 Group:		Databases
 BuildArch:	noarch
-Requires(pre):	openldap-config
+# openldap-config is no longer provided. openldap-servers owns the
+# schema and slapd.d directories and creates the ldap user.
+Requires:	openldap-servers
 
 %files -n		openldap-schemas-%{name}
 %config(noreplace) %{_sysconfdir}/openldap/schema/*
